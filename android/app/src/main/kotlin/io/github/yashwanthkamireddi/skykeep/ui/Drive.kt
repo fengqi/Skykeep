@@ -342,8 +342,8 @@ internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, o
   AlertDialog(
     onDismissRequest = close,
     title = { Text(title) },
-    text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.drive_name)) }, isError = name.isNotEmpty() && !ok) },
-    confirmButton = { TextButton(onClick = { keyboard?.hide(); onDone(clean) }, enabled = ok) { Text(stringResource(R.string.action_done)) } },
-    dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
+    text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("名称") }, isError = name.isNotEmpty() && !ok) },
+    confirmButton = { TextButton(onClick = { keyboard?.hide(); onDone(clean) }, enabled = ok) { Text("完成") } },
+    dismissButton = { TextButton(onClick = close) { Text("取消") } },
   )
 }
