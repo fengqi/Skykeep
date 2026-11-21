@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Behind the logo in the launcher's mask: its tile's porcelain tone (packaging/icons/make.py). -->
-    <color name="ic_launcher_background">#EEEDEB</color>
+    <!-- Behind the lines in the launcher's mask: 备忘录's yellow. -->
+    <color name="ic_launcher_background">#F7CE46</color>
 </resources>
