@@ -54,6 +54,9 @@ class MainActivity : ComponentActivity() {
   /** "Sign in to Skykeep again" was tapped, and when: each tap is its own, read once. */
   private var signInAsk by mutableStateOf<Long?>(null)
 
+  // 长按图标的“新备忘录”快捷方式：冷启动看 onCreate 的 intent，热启动看 onNewIntent。
+  private var launchNewNote by mutableStateOf(false)
+
   /**
    * The app whose own launcher entry opened Skykeep (an activity-alias in AndroidManifest.xml,
    * named in its meta-data), or null for Skykeep's own entry and anything else. The intent keeps
@@ -77,6 +80,7 @@ class MainActivity : ComponentActivity() {
     take(intent, rebuilt = savedInstanceState != null)
     // Skykeep's own updates: at most one look at GitHub a day, on opening (update/Updates.kt).
     if (savedInstanceState == null) io.github.yashwanthkamireddi.skykeep.update.Updates.onAppOpened(this)
+    launchNewNote = intent?.action == ACTION_NEW_NOTE
     enableEdgeToEdge()
     setContent {
       SkykeepTheme {
@@ -158,6 +162,8 @@ class MainActivity : ComponentActivity() {
             }
             Stage.Main -> NotesScreens(
               engine = engine!!,
+              newNoteLaunch = launchNewNote,
+              onNewNoteConsumed = { launchNewNote = false },
               onSignedOut = { stage = Stage.SignIn },
             )
           }
@@ -176,6 +182,7 @@ class MainActivity : ComponentActivity() {
     super.onNewIntent(intent)
     setIntent(intent)
     take(intent, rebuilt = false)
+    if (intent?.action == ACTION_NEW_NOTE) launchNewNote = true
   }
 
   /**
@@ -207,6 +214,10 @@ class MainActivity : ComponentActivity() {
     if (signInAsk == null) return false
     signInAsk = null
     return withContext(Dispatchers.IO) { engine.accountTag() }?.let { SessionEnded.ended(applicationContext, it) } == true
+  }
+
+  companion object {
+    const val ACTION_NEW_NOTE = "io.github.yashwanthkamireddi.skykeep.notes.NEW_NOTE"
   }
 }
 
