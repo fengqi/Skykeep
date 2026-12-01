@@ -49,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.imePadding
@@ -209,11 +210,14 @@ fun NotesPage(
   val context = LocalContext.current
   val scope = rememberCoroutineScope()
   val palette = iosPalette()
+  val notesName = stringResource(R.string.app_notes)
+  val allIcloudName = stringResource(R.string.notes_all_icloud)
+  val unreadable = stringResource(R.string.notes_unreadable)
   var place by rememberSaveable(stateSaver = NPlaceSaver) { mutableStateOf<NPlace>(NPlace.Folders) }
   // 长按图标的新备忘录：一进来就在 Apple 的“备忘录”文件夹里开一篇新的。
   LaunchedEffect(newNoteLaunch) {
     if (newNoteLaunch) {
-      place = NPlace.Open(null, NPlace.Folder(DEFAULT_FOLDER, "备忘录"))
+      place = NPlace.Open(null, NPlace.Folder(DEFAULT_FOLDER, notesName))
       onNewNoteConsumed()
     }
   }
@@ -235,7 +239,7 @@ fun NotesPage(
   // 列表页的选择模式：FAB 要让位（提升到这层，选择时隐藏）。
   var selectingNotes by rememberSaveable { mutableStateOf(false) }
 
-  fun reason(t: Throwable) = (t as? uniffi.quince_mobile.EngineException.Failed)?.reason ?: "无法读取备忘录。"
+  fun reason(t: Throwable) = (t as? uniffi.quince_mobile.EngineException.Failed)?.reason ?: unreadable
 
   // The read in flight: a new one cancels it, so a search typed fast never shows an older
   // query's answer arriving after a newer one's.
@@ -335,7 +339,7 @@ fun NotesPage(
             onCancelSearch = { cancelSearch() },
             onQuery = { query = it },
             onOpen = { place = it },
-            onOpenNote = { n -> place = NPlace.Open(n.guid, NPlace.Folder(null, "所有 iCloud")) },
+            onOpenNote = { n -> place = NPlace.Open(n.guid, NPlace.Folder(null, allIcloudName)) },
             onNewFolder = { newFolder = true },
             onSettings = onOpenSettings,
             onDeleteFolder = { f -> dropping = f },
@@ -357,19 +361,19 @@ fun NotesPage(
         onClick = {
           when (val p = place) {
             is NPlace.Folder -> place = NPlace.Open(null, p)
-            else -> place = NPlace.Open(null, NPlace.Folder(DEFAULT_FOLDER, "备忘录"))
+            else -> place = NPlace.Open(null, NPlace.Folder(DEFAULT_FOLDER, notesName))
           }
         },
         palette, Modifier.align(Alignment.BottomEnd),
       )
     }
   }
-  if (newFolder) NameDialog("新建文件夹", "", onDismiss = { newFolder = false }) { name ->
+  if (newFolder) NameDialog(stringResource(R.string.new_folder), "", onDismiss = { newFolder = false }) { name ->
     newFolder = false
     folderChange(name) { engine.noteFolderCreate(name) }
   }
   renaming?.let { f ->
-    NameDialog("重新命名", f.title, onDismiss = { renaming = null }) { name ->
+    NameDialog(stringResource(R.string.action_rename), f.title, onDismiss = { renaming = null }) { name ->
       renaming = null
       if (name != f.title) {
         if (place is NPlace.Folder) place = NPlace.Folder(f.guid, name)
@@ -389,9 +393,9 @@ fun NotesPage(
         TextButton(onClick = {
           dropping = null; place = NPlace.Folders
           folderChange(f.title) { engine.noteFolderDelete(f.guid) }
-        }) { Text("删除文件夹", color = palette.delete) }
+        }) { Text(stringResource(R.string.notes_delete_folder), color = palette.delete) }
       },
-      dismissButton = { TextButton(onClick = { dropping = null }) { Text("取消", color = palette.accent) } },
+      dismissButton = { TextButton(onClick = { dropping = null }) { Text(stringResource(R.string.action_cancel), color = palette.accent) } },
     )
   }
 }
@@ -416,8 +420,8 @@ private const val DEFAULT_FOLDER = "DefaultFolder-CloudKit"
 private const val QUICK_FOLDER_TITLE = "Quick Notes"
 
 /** 系统文件夹的显示名按中文（引擎给的是账号语言的原文）；自建的照原样。 */
-private fun folderDisplay(f: NFolder) = when {
-  f.guid == DEFAULT_FOLDER -> "备忘录"
+private fun folderDisplay(res: android.content.res.Resources, f: NFolder) = when {
+  f.guid == DEFAULT_FOLDER -> res.getString(R.string.app_notes)
   f.title == QUICK_FOLDER_TITLE -> "快速备忘录"
   else -> f.title
 }
@@ -448,25 +452,27 @@ private data class FolderRow(val title: String, val count: Int, val icon: Int, v
 /** 文件夹页的分两组：快速备忘录自己一张卡（iOS 置顶的独立区块），其余一张卡。 */
 private class FolderSections(val quick: List<FolderRow>, val main: List<FolderRow>)
 
-private fun folderSections(folders: List<NFolder>, order: List<String>): FolderSections {
+private fun folderSections(res: android.content.res.Resources, folders: List<NFolder>, order: List<String>): FolderSections {
+  val allIcloud = res.getString(R.string.notes_all_icloud)
+  val recentlyDeleted = res.getString(R.string.recently_deleted)
   val all = folders.filter { !it.trash }.sumOf { it.count.toInt() }
   val quick = folders.filter { it.guid != DEFAULT_FOLDER && it.title == QUICK_FOLDER_TITLE && !it.trash }
   val system = folders.filter { it.guid == DEFAULT_FOLDER && !it.trash }
   val user = folders.filter { it.guid != DEFAULT_FOLDER && it.title != QUICK_FOLDER_TITLE && !it.trash }
   val ordered = order.mapNotNull { g -> user.firstOrNull { it.guid == g } } + user.filterNot { f -> order.contains(f.guid) }
-  val quickRows = quick.map { FolderRow(folderDisplay(it), it.count.toInt(), R.drawable.ic_folder, NPlace.Folder(it.guid, folderDisplay(it)), fixed = true) }
+  val quickRows = quick.map { FolderRow(folderDisplay(res, it), it.count.toInt(), R.drawable.ic_folder, NPlace.Folder(it.guid, folderDisplay(res, it)), fixed = true) }
   val main = buildList {
-    add(FolderRow("所有 iCloud", all, R.drawable.ic_folder, NPlace.Folder(null, "所有 iCloud"), fixed = true))
-    system.forEach { add(FolderRow(folderDisplay(it), it.count.toInt(), R.drawable.ic_folder, NPlace.Folder(it.guid, folderDisplay(it)), fixed = true)) }
-    ordered.forEach { add(FolderRow(folderDisplay(it), it.count.toInt(), R.drawable.ic_folder, NPlace.Folder(it.guid, folderDisplay(it)))) }
-    folders.firstOrNull { it.trash }?.let { add(FolderRow("最近删除", it.count.toInt(), R.drawable.ic_trash, NPlace.Folder(it.guid, "最近删除"), fixed = true)) }
+    add(FolderRow(allIcloud, all, R.drawable.ic_folder, NPlace.Folder(null, allIcloud), fixed = true))
+    system.forEach { add(FolderRow(folderDisplay(res, it), it.count.toInt(), R.drawable.ic_folder, NPlace.Folder(it.guid, folderDisplay(res, it)), fixed = true)) }
+    ordered.forEach { add(FolderRow(folderDisplay(res, it), it.count.toInt(), R.drawable.ic_folder, NPlace.Folder(it.guid, folderDisplay(res, it)))) }
+    folders.firstOrNull { it.trash }?.let { add(FolderRow(recentlyDeleted, it.count.toInt(), R.drawable.ic_trash, NPlace.Folder(it.guid, recentlyDeleted), fixed = true)) }
   }
   return FolderSections(quickRows, main)
 }
 
 /** 编辑模式把两组合成一列（固定的行置灰）。 */
-private fun folderRows(folders: List<NFolder>, order: List<String>): List<FolderRow> =
-  folderSections(folders, order).let { it.quick + it.main }
+private fun folderRows(res: android.content.res.Resources, folders: List<NFolder>, order: List<String>): List<FolderRow> =
+  folderSections(res, folders, order).let { it.quick + it.main }
 
 /** 文件夹页一行（普通或编辑模式共用）。置灰的是固定行（编辑模式不能动）；grip 是编辑模式的排序把手。 */
 @Composable
@@ -543,7 +549,7 @@ private fun FolderScreen(
     // 编辑模式：整张列表照旧（固定的行置灰），自建文件夹右侧有把手，按住拖动排序。
     // 拖动按列追踪手指的绝对位置：行换位后把手位置跟着换，手指不松，行不脱手。
     val scroll = rememberScrollState()
-    var rows by remember(folders) { mutableStateOf(folderRows(folders, savedFolderOrder(context))) }
+    var rows by remember(folders) { mutableStateOf(folderRows(context.resources, folders, savedFolderOrder(context))) }
     var dragIndex by remember { mutableStateOf(-1) }
     var touchShift by remember { mutableFloatStateOf(0f) }
     var fingerY by remember { mutableFloatStateOf(0f) }
@@ -552,7 +558,7 @@ private fun FolderScreen(
     fun save() = saveFolderOrder(context, rows.filterNot { it.fixed }.mapNotNull { it.place.guid })
     IosBar {
       Spacer(Modifier.weight(1f))
-      TextButton(onClick = { save(); onEditing(false) }) { Text("完成", color = palette.accent) }
+      TextButton(onClick = { save(); onEditing(false) }) { Text(stringResource(R.string.action_done), color = palette.accent) }
     }
     Column(
       Modifier.fillMaxSize().verticalScroll(scroll).pointerInput(Unit) {
@@ -601,19 +607,19 @@ private fun FolderScreen(
   IosBar {
     Spacer(Modifier.weight(1f))
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-      Text("文件夹", style = MaterialTheme.typography.bodyMedium, color = palette.secondary,
+      Text(stringResource(R.string.notes_folders), style = MaterialTheme.typography.bodyMedium, color = palette.secondary,
         modifier = Modifier.graphicsLayer { alpha = if (collapsed) 1f else 0f })
     }
     // 右上角依次：新建文件夹、排序、设置（直接进设置页），紧凑排开、贴着右边。
     Row(verticalAlignment = Alignment.CenterVertically) {
       IconButton(onClick = onNewFolder, modifier = Modifier.size(40.dp)) {
-        Icon(painterResource(R.drawable.ic_folder_plus), contentDescription = "新建文件夹", tint = palette.accent, modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_folder_plus), contentDescription = stringResource(R.string.new_folder), tint = palette.accent, modifier = Modifier.size(22.dp))
       }
       IconButton(onClick = { onEditing(true) }, modifier = Modifier.size(40.dp)) {
-        Icon(painterResource(R.drawable.ic_sort), contentDescription = "编辑", tint = palette.accent, modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.action_edit), tint = palette.accent, modifier = Modifier.size(22.dp))
       }
       IconButton(onClick = onSettings, modifier = Modifier.size(40.dp)) {
-        Icon(painterResource(R.drawable.ic_settings), contentDescription = "设置", tint = palette.accent, modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.settings), tint = palette.accent, modifier = Modifier.size(22.dp))
       }
     }
   }
@@ -621,7 +627,7 @@ private fun FolderScreen(
   Box(Modifier.fillMaxSize()) {
   LazyColumn(state = listState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 120.dp)) {
     item(key = "title") {
-      Text("文件夹", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 4.dp))
+      Text(stringResource(R.string.notes_folders), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(horizontal = 4.dp))
     }
     stickyHeader(key = "search") {
       Box(Modifier.background(palette.bg).padding(top = 8.dp, bottom = 12.dp)) {
@@ -629,7 +635,7 @@ private fun FolderScreen(
       }
     }
     // 快速备忘录是 iOS 置顶的独立区块：自己一张卡，与 iCloud 的文件夹之间留出间隔。
-    val sections = folderSections(folders, savedFolderOrder(context))
+    val sections = folderSections(context.resources, folders, savedFolderOrder(context))
     if (sections.quick.isNotEmpty()) {
       groupItems(sections.quick, key = { it.title }, inset = 54) { r ->
         FolderRowView(r, palette) { onOpen(r.place) }
@@ -664,7 +670,7 @@ private fun FolderScreen(
               .width(with(LocalDensity.current) { revealPx.toDp() }).fillMaxHeight(),
           ) {
             FolderSwipeAction(R.drawable.ic_folder, "移动", dimBg, palette.secondary, enabled = false, onClick = {})
-            FolderSwipeAction(R.drawable.ic_trash, "删除", palette.delete, Color.White) {
+            FolderSwipeAction(R.drawable.ic_trash, stringResource(R.string.action_delete), palette.delete, Color.White) {
               openSwipe = null
               onDeleteFolder(folder)
             }
@@ -732,7 +738,7 @@ private fun IosSearch(
           .onFocusChanged { if (it.isFocused) onActivated() }
           .focusRequester(focus),
         decorationBox = { field ->
-          if (value.isEmpty()) Text("搜索", style = MaterialTheme.typography.bodyLarge, color = palette.secondary)
+          if (value.isEmpty()) Text(stringResource(R.string.action_search), style = MaterialTheme.typography.bodyLarge, color = palette.secondary)
           field()
         },
       )
@@ -745,7 +751,7 @@ private fun IosSearch(
 private fun SearchRow(query: String, onQuery: (String) -> Unit, palette: IosPalette, onCancel: () -> Unit, modifier: Modifier = Modifier) {
   Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
     IosSearch(query, onQuery, palette, Modifier.weight(1f), focusNow = true)
-    TextButton(onClick = onCancel) { Text("取消", color = palette.accent) }
+    TextButton(onClick = onCancel) { Text(stringResource(R.string.action_cancel), color = palette.accent) }
   }
 }
 
@@ -753,28 +759,28 @@ private val dayFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(For
 private val timeFormat: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
 /** When a note was changed, as Notes says it: the time today, 昨天, the weekday this week, else the date. */
-private fun changed(at: Long?): String {
+private fun changed(res: android.content.res.Resources, at: Long?): String {
   at ?: return ""
   val z = Instant.ofEpochSecond(at).atZone(ZoneId.systemDefault())
   val today = LocalDate.now()
   val d = z.toLocalDate()
   return when {
     d == today -> z.toLocalTime().format(timeFormat)
-    d == today.minusDays(1) -> "昨天"
+    d == today.minusDays(1) -> res.getString(R.string.day_yesterday)
     d.isAfter(today.minusDays(7)) -> d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
     else -> d.format(dayFormat)
   }
 }
 
 /** Which section a note's last change puts it in, as Notes groups them. */
-private fun bucket(n: NItem, today: LocalDate): String {
-  if (n.pinned) return "置顶"
-  val d = n.modifiedAt?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate() } ?: return "更早"
+private fun bucket(res: android.content.res.Resources, n: NItem, today: LocalDate): String {
+  if (n.pinned) return res.getString(R.string.notes_pinned)
+  val d = n.modifiedAt?.let { Instant.ofEpochSecond(it).atZone(ZoneId.systemDefault()).toLocalDate() } ?: return res.getString(R.string.notes_earlier)
   return when {
-    d == today -> "今天"
-    d == today.minusDays(1) -> "昨天"
-    d.isAfter(today.minusDays(7)) -> "前 7 天"
-    d.isAfter(today.minusDays(30)) -> "前 30 天"
+    d == today -> res.getString(R.string.day_today)
+    d == today.minusDays(1) -> res.getString(R.string.day_yesterday)
+    d.isAfter(today.minusDays(7)) -> res.getString(R.string.notes_previous_7_days)
+    d.isAfter(today.minusDays(30)) -> res.getString(R.string.notes_previous_30_days)
     d.year == today.year -> d.month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
     else -> d.year.toString()
   }
@@ -855,7 +861,7 @@ private fun NoteListScreen(
       Spacer(Modifier.weight(1f))
       Text("${selected.size}", style = MaterialTheme.typography.bodyLarge, color = palette.secondary)
       Spacer(Modifier.weight(1f))
-      TextButton(onClick = { onSelecting(false); selected = emptySet() }) { Text("完成", color = palette.accent) }
+      TextButton(onClick = { onSelecting(false); selected = emptySet() }) { Text(stringResource(R.string.action_done), color = palette.accent) }
     }
     Box(Modifier.fillMaxSize()) {
       NoteList(
@@ -882,7 +888,7 @@ private fun NoteListScreen(
               syncNotes(context)
             }
           }) {
-            Icon(painterResource(R.drawable.ic_trash), contentDescription = "删除",
+            Icon(painterResource(R.drawable.ic_trash), contentDescription = stringResource(R.string.action_delete),
               tint = if (selected.isEmpty()) palette.secondary else palette.delete)
           }
         }
@@ -898,8 +904,8 @@ private fun NoteListScreen(
         ).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(painterResource(R.drawable.ic_back), contentDescription = "文件夹", tint = palette.accent, modifier = Modifier.size(30.dp).graphicsLayer { translationX = 9.dp.toPx(); translationY = 1.5.dp.toPx() })
-        Text("文件夹", style = MaterialTheme.typography.bodyLarge, color = palette.accent, modifier = Modifier.padding(start = 2.dp))
+        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.notes_folders), tint = palette.accent, modifier = Modifier.size(30.dp).graphicsLayer { translationX = 9.dp.toPx(); translationY = 1.5.dp.toPx() })
+        Text(stringResource(R.string.notes_folders), style = MaterialTheme.typography.bodyLarge, color = palette.accent, modifier = Modifier.padding(start = 2.dp))
       }
       // 收起后文件夹名淡入顶栏中间，如 iOS。
       Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
@@ -918,7 +924,7 @@ private fun NoteListScreen(
             onClick = { menu = false; view = if (view == "list") "gallery" else "list" },
           )
           if (!trash) DropdownMenuItem(text = { Text("选择备忘录") }, onClick = { menu = false; selected = emptySet(); onSelecting(true) })
-          if (own) DropdownMenuItem(text = { Text("重新命名文件夹") }, onClick = { menu = false; onRename() })
+          if (own) DropdownMenuItem(text = { Text(stringResource(R.string.notes_rename_folder)) }, onClick = { menu = false; onRename() })
         }
       }
     }
@@ -929,7 +935,7 @@ private fun NoteListScreen(
         Text(
           when {
             notes.size == 1 -> "1 个备忘录"
-            notes.isEmpty() -> "没有备忘录"
+            notes.isEmpty() -> stringResource(R.string.notes_none)
             else -> "${notes.size} 个备忘录"
           },
           style = MaterialTheme.typography.bodyMedium, color = palette.secondary,
@@ -938,7 +944,7 @@ private fun NoteListScreen(
       }
       Box(Modifier.fillMaxSize()) {
         if (notes.isEmpty()) {
-          Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("没有备忘录", color = palette.secondary) }
+          Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.notes_none), color = palette.secondary) }
         } else {
           Gallery(notes, palette, onOpen = onOpen, onChoose = { chosen = it })
         }
@@ -955,7 +961,7 @@ private fun NoteListScreen(
             Text(
               when {
                 notes.size == 1 -> "1 个备忘录"
-                notes.isEmpty() -> "没有备忘录"
+                notes.isEmpty() -> stringResource(R.string.notes_none)
                 else -> "${notes.size} 个备忘录"
               },
               style = MaterialTheme.typography.bodyMedium, color = palette.secondary,
@@ -970,7 +976,7 @@ private fun NoteListScreen(
         if (notes.isEmpty()) {
           item {
             Box(Modifier.fillMaxWidth().height(200.dp), contentAlignment = Alignment.Center) {
-              Text("没有备忘录", color = palette.secondary)
+              Text(stringResource(R.string.notes_none), color = palette.secondary)
             }
           }
         } else {
@@ -985,9 +991,9 @@ private fun NoteListScreen(
           // “所有 iCloud”（folder.guid 为空）是聚合视图：行底注明所属文件夹；具体文件夹里不用。
           val showFolder = folder.guid == null
           fun folderNameOf(n: NItem): String? =
-            if (showFolder) folders.firstOrNull { it.guid == n.folderGuid }?.let { folderDisplay(it) } else null
+            if (showFolder) folders.firstOrNull { it.guid == n.folderGuid }?.let { folderDisplay(context.resources, it) } else null
           if (savedSetting(context, "noteGroup", "on") == "on") {
-            for ((name, list) in ordered.groupBy { bucket(it, today) }.toList()) {
+            for ((name, list) in ordered.groupBy { bucket(context.resources, it, today) }.toList()) {
               item(key = "h-$name") {
                 Text(
                   name, style = MaterialTheme.typography.titleSmall, color = palette.secondary,
@@ -1010,7 +1016,7 @@ private fun NoteListScreen(
   chosen?.let { n ->
     DropdownMenu(expanded = true, onDismissRequest = { chosen = null }, containerColor = palette.card) {
       DropdownMenuItem(
-        text = { Text(if (n.pinned) "取消置顶" else "置顶") },
+        text = { Text(if (n.pinned) stringResource(R.string.notes_unpin) else stringResource(R.string.notes_pin)) },
         onClick = { chosen = null; pin(n) },
       )
     }
@@ -1063,7 +1069,7 @@ private fun FolderSwipeAction(icon: Int, label: String, bg: Color, tint: Color, 
 }
 
 /** 备忘录卡片：一行标题，下面时间加摘要。画廊视图里是一张竖卡。 */
-private fun noteSnippet(n: NItem) = if (n.locked) "已锁定" else n.snippet?.lineSequence()?.firstOrNull { it.isNotBlank() } ?: "没有更多文字"
+private fun noteSnippet(res: android.content.res.Resources, n: NItem) = if (n.locked) res.getString(R.string.notes_locked) else n.snippet?.lineSequence()?.firstOrNull { it.isNotBlank() } ?: "没有更多文字"
 
 @Composable
 private fun NoteList(
@@ -1079,8 +1085,9 @@ private fun NoteList(
   modifier: Modifier = Modifier,
   bottomPad: androidx.compose.ui.unit.Dp = 24.dp,
 ) {
+  val res = LocalContext.current.resources
   val today = LocalDate.now()
-  val sections = if (grouped) notes.groupBy { bucket(it, today) }.toList() else listOf("" to notes)
+  val sections = if (grouped) notes.groupBy { bucket(res, it, today) }.toList() else listOf("" to notes)
   LazyColumn(modifier = modifier, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPad)) {
     for ((name, list) in sections) {
       if (name.isNotEmpty()) item(key = "h-$name") {
@@ -1126,6 +1133,7 @@ private fun NoteRow(
   onChoose: (NItem) -> Unit,
   onToggle: () -> Unit = {},
 ) {
+  val res = LocalContext.current.resources
   var menu by remember { mutableStateOf(false) }
   Box {
     Column(
@@ -1143,7 +1151,7 @@ private fun NoteRow(
           Text(n.title.ifBlank { "新备忘录" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
           // 时间与摘要合成一段文字：两个 Text 并排时，数字与中文走不同的字体回退，行框一高一低，基线就错开了。
           Text(
-            changed(n.modifiedAt) + "  " + noteSnippet(n),
+            changed(res, n.modifiedAt) + "  " + noteSnippet(res, n),
             style = MaterialTheme.typography.bodyMedium, color = palette.secondary,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 2.dp),
@@ -1161,7 +1169,7 @@ private fun NoteRow(
       }
     }
     if (pinnable && !selecting) DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = palette.card) {
-      DropdownMenuItem(text = { Text(if (n.pinned) "取消置顶" else "置顶") }, onClick = { menu = false; onChoose(n) })
+      DropdownMenuItem(text = { Text(if (n.pinned) stringResource(R.string.notes_unpin) else stringResource(R.string.notes_pin)) }, onClick = { menu = false; onChoose(n) })
     }
   }
 }
@@ -1175,6 +1183,7 @@ private fun Gallery(
   onOpen: (NItem) -> Unit,
   onChoose: (NItem) -> Unit,
 ) {
+  val res = LocalContext.current.resources
   LazyVerticalGrid(
     columns = GridCells.Fixed(2),
     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -1189,9 +1198,9 @@ private fun Gallery(
         Column(Modifier.padding(12.dp)) {
           Text(n.title.ifBlank { "新备忘录" }, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
           Spacer(Modifier.size(6.dp))
-          Text(noteSnippet(n), style = MaterialTheme.typography.bodySmall, color = palette.secondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
+          Text(noteSnippet(res, n), style = MaterialTheme.typography.bodySmall, color = palette.secondary, maxLines = 4, overflow = TextOverflow.Ellipsis)
           Spacer(Modifier.size(8.dp))
-          Text(changed(n.modifiedAt), style = MaterialTheme.typography.bodySmall, color = palette.secondary)
+          Text(changed(res, n.modifiedAt), style = MaterialTheme.typography.bodySmall, color = palette.secondary)
         }
       }
     }
@@ -1231,7 +1240,7 @@ private fun NoteEditor(
   var moving by remember { mutableStateOf(false) }
   var menu by remember { mutableStateOf(false) }
   // 系统文件夹按中文显示（引擎给的是账号语言的原文），自建的照原样。
-  val folderTitle = folders.firstOrNull { it.guid == folderGuid }?.let { folderDisplay(it) } ?: "备忘录"
+  val folderTitle = folders.firstOrNull { it.guid == folderGuid }?.let { folderDisplay(context.resources, it) } ?: "备忘录"
 
   fun reason(t: Throwable) = (t as? uniffi.quince_mobile.EngineException.Failed)?.reason ?: "这篇备忘录没有保存下来。"
   fun load() = scope.launch {
@@ -1279,12 +1288,12 @@ private fun NoteEditor(
         ) { save { onBack() } }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
       ) {
-        Icon(painterResource(R.drawable.ic_back), contentDescription = "返回", tint = palette.accent, modifier = Modifier.size(30.dp).graphicsLayer { translationX = 9.dp.toPx(); translationY = 1.5.dp.toPx() })
+        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.action_back), tint = palette.accent, modifier = Modifier.size(30.dp).graphicsLayer { translationX = 9.dp.toPx(); translationY = 1.5.dp.toPx() })
         Text(folderTitle, style = MaterialTheme.typography.bodyLarge, color = palette.accent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 2.dp))
       }
     }
     if (!d.locked && editing) {
-      TextButton(onClick = { save { editing = false; load() } }) { Text("完成", color = palette.accent) }
+      TextButton(onClick = { save { editing = false; load() } }) { Text(stringResource(R.string.action_done), color = palette.accent) }
     } else if (!d.locked) {
       Box {
         IconButton(onClick = { menu = true }) {
@@ -1292,15 +1301,15 @@ private fun NoteEditor(
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = palette.card) {
           if (trashed) {
-            DropdownMenuItem(text = { Text("恢复") }, onClick = { menu = false; act({ engine.noteMove(guid!!, null) }, onBack) })
-            DropdownMenuItem(text = { Text("立即删除", color = palette.delete) }, onClick = { menu = false; act({ engine.noteDelete(guid!!) }, onBack) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.notes_recover)) }, onClick = { menu = false; act({ engine.noteMove(guid!!, null) }, onBack) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.notes_delete_now), color = palette.delete) }, onClick = { menu = false; act({ engine.noteDelete(guid!!) }, onBack) })
           } else {
             DropdownMenuItem(
-              text = { Text(if (d.pinned) "取消置顶" else "置顶") },
+              text = { Text(if (d.pinned) stringResource(R.string.notes_unpin) else stringResource(R.string.notes_pin)) },
               onClick = { menu = false; act({ engine.notePin(guid!!, !d.pinned) }) { load() } },
             )
             DropdownMenuItem(text = { Text("移动到…") }, onClick = { menu = false; moving = true })
-            DropdownMenuItem(text = { Text("删除", color = palette.delete) }, onClick = { menu = false; act({ engine.noteDelete(guid!!) }, onBack) })
+            DropdownMenuItem(text = { Text(stringResource(R.string.action_delete), color = palette.delete) }, onClick = { menu = false; act({ engine.noteDelete(guid!!) }, onBack) })
           }
         }
       }
@@ -1419,7 +1428,7 @@ private fun MoveDialog(
     text = {
       Column(Modifier.verticalScroll(rememberScrollState())) {
         // Notes' own folder (no folder) first, then the person's; Recently Deleted is not a place to move to.
-        val choices = listOf<Pair<String?, String>>(null to "备忘录") + folders.filter { !it.trash }.map { it.guid to it.title }
+        val choices = listOf<Pair<String?, String>>(null to stringResource(R.string.app_notes)) + folders.filter { !it.trash }.map { it.guid to it.title }
         for ((to, title) in choices) {
           Row(
             Modifier.fillMaxWidth().clickable { onMove(to) }.padding(vertical = 12.dp),
@@ -1433,7 +1442,7 @@ private fun MoveDialog(
         }
       }
     },
-    confirmButton = { TextButton(onClick = onDismiss) { Text("取消", color = palette.accent) } },
+    confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = palette.accent) } },
   )
 }
 
@@ -1664,7 +1673,7 @@ private fun NoteAttachmentView(id: String, engine: AccountInterface) {
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-          Text(if (a.kind == "table") "表格" else a.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+          Text(if (a.kind == "table") stringResource(R.string.notes_table) else a.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
           val under = when {
             a.kind == "table" -> "在 iPhone、iPad 或 Mac 上的备忘录里打开"
             else -> a.size?.let { android.text.format.Formatter.formatShortFileSize(context, it) }
