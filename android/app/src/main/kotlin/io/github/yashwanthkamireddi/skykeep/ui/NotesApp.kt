@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.yashwanthkamireddi.skykeep.R
@@ -157,18 +158,18 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
   Column(Modifier.fillMaxSize().background(palette.bg).statusBarsPadding()) {
     IosBar {
       IconButton(onClick = onBack) {
-        Icon(painterResource(R.drawable.ic_back), contentDescription = "返回", tint = palette.accent)
+        Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.action_back), tint = palette.accent)
       }
-      Text("返回", style = MaterialTheme.typography.bodyLarge, color = palette.accent)
+      Text(stringResource(R.string.action_back), style = MaterialTheme.typography.bodyLarge, color = palette.accent)
       Spacer(Modifier.weight(1f))
     }
     Column(Modifier.padding(horizontal = 20.dp).verticalScroll(rememberScrollState())) {
-      Text("设置", style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold))
+      Text(stringResource(R.string.settings), style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.Bold))
       Surface(color = palette.card, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Box(Modifier.padding(16.dp)) { AccountRow(engine, account) }
       }
       NotSentSection(engine, account)
-      Text("查看", style = MaterialTheme.typography.bodyMedium, color = palette.secondary, modifier = Modifier.padding(top = 24.dp))
+      Text(stringResource(R.string.main_review), style = MaterialTheme.typography.bodyMedium, color = palette.secondary, modifier = Modifier.padding(top = 24.dp))
       val noteSort = remember { mutableStateOf(savedSetting(context, "noteSort", "edited")) }
       val noteGroup = remember { mutableStateOf(savedSetting(context, "noteGroup", "on")) }
       val noteStart = remember { mutableStateOf(savedSetting(context, "noteStart", "title")) }
@@ -179,7 +180,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
           SettingRow(
             palette,
             "备忘录排序",
-            when (noteSort.value) { "created" -> "创建日期"; "title" -> "标题"; else -> "编辑日期" },
+            when (noteSort.value) { "created" -> "创建日期"; "title" -> stringResource(R.string.reminders_title); else -> "编辑日期" },
           ) { picking = "noteSort" to "备忘录排序" }
           HorizontalDivider(color = palette.separator)
           Row(
@@ -193,7 +194,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
             )
           }
           HorizontalDivider(color = palette.separator)
-          SettingRow(palette, "新备忘录开头", when (noteStart.value) { "heading" -> "小标题"; "subheading" -> "副标题"; "body" -> "正文"; else -> "标题" }) {
+          SettingRow(palette, "新备忘录开头", when (noteStart.value) { "heading" -> "小标题"; "subheading" -> "副标题"; "body" -> "正文"; else -> stringResource(R.string.reminders_title) }) {
             picking = "noteStart" to "新备忘录开头"
           }
           HorizontalDivider(color = palette.separator)
@@ -207,8 +208,8 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
           "noteSort" -> noteSort.value; "noteStart" -> noteStart.value; "checkSort" -> checkSort.value; else -> ""
         }
         val options = when (key) {
-          "noteSort" -> listOf("edited" to "编辑日期", "created" to "创建日期", "title" to "标题")
-          "noteStart" -> listOf("title" to "标题", "heading" to "小标题", "subheading" to "副标题", "body" to "正文")
+          "noteSort" -> listOf("edited" to "编辑日期", "created" to "创建日期", "title" to stringResource(R.string.reminders_title))
+          "noteStart" -> listOf("title" to stringResource(R.string.reminders_title), "heading" to "小标题", "subheading" to "副标题", "body" to "正文")
           else -> listOf("auto" to "自动", "manual" to "手动")
         }
         AlertDialog(
@@ -234,7 +235,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
           confirmButton = {},
         )
       }
-      Text("关于", style = MaterialTheme.typography.bodyMedium, color = palette.secondary, modifier = Modifier.padding(top = 24.dp))
+      Text(stringResource(R.string.main_section_about), style = MaterialTheme.typography.bodyMedium, color = palette.secondary, modifier = Modifier.padding(top = 24.dp))
       Surface(color = palette.card, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
           val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() }
@@ -245,7 +246,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
         }
       }
       // 同步：手动拉一次，按钮下小字是最近一次发起同步的时间（系统没有公开的上次成功时间）。
-      Text("同步", style = MaterialTheme.typography.bodyMedium, color = palette.secondary, modifier = Modifier.padding(top = 24.dp))
+      Text(stringResource(R.string.main_section_sync), style = MaterialTheme.typography.bodyMedium, color = palette.secondary, modifier = Modifier.padding(top = 24.dp))
       Surface(color = palette.card, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Column(Modifier.padding(16.dp)) {
           var syncing by remember { mutableStateOf(false) }
@@ -270,7 +271,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
                 )
               }
             },
-          ) { Text(if (syncing) "同步中…" else "立即同步") }
+          ) { Text(if (syncing) "同步中…" else stringResource(R.string.action_sync_now)) }
           Text(
             "上次同步：" + (lastSync.toLongOrNull()?.let {
               java.time.Instant.ofEpochSecond(it).atZone(java.time.ZoneId.systemDefault())
@@ -298,7 +299,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
             leaving = true
           }
         },
-      ) { Text("退出登录") }
+      ) { Text(stringResource(R.string.main_sign_out)) }
       trouble?.let { Text(it, color = palette.delete, modifier = Modifier.padding(top = 8.dp)) }
       if (leaving) {
         AlertDialog(
@@ -313,7 +314,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
           },
           confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-              for ((label, keep) in listOf("保留副本" to true, "从手机移除" to false)) {
+              for ((label, keep) in listOf(stringResource(R.string.main_keep_copy) to true, "从手机移除" to false)) {
                 TextButton(
                   onClick = {
                     leaving = false
@@ -336,7 +337,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
                   colors = if (keep) ButtonDefaults.textButtonColors() else ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(label) }
               }
-              TextButton(onClick = { leaving = false }) { Text("取消") }
+              TextButton(onClick = { leaving = false }) { Text(stringResource(R.string.action_cancel)) }
             }
           },
       )

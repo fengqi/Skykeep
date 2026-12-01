@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -333,8 +334,8 @@ internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, o
   AlertDialog(
     onDismissRequest = close,
     title = { Text(title) },
-    text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("名称") }, isError = name.isNotEmpty() && !ok) },
-    confirmButton = { TextButton(onClick = { keyboard?.hide(); onDone(clean) }, enabled = ok) { Text("完成") } },
-    dismissButton = { TextButton(onClick = close) { Text("取消") } },
+    text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text(stringResource(R.string.drive_name)) }, isError = name.isNotEmpty() && !ok) },
+    confirmButton = { TextButton(onClick = { keyboard?.hide(); onDone(clean) }, enabled = ok) { Text(stringResource(R.string.action_done)) } },
+    dismissButton = { TextButton(onClick = close) { Text(stringResource(R.string.action_cancel)) } },
   )
 }
