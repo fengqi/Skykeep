@@ -322,7 +322,7 @@ private fun NotesSettingsScreen(engine: AccountInterface, onBack: () -> Unit, on
                       val done = withContext(Dispatchers.IO) {
                         runCatching {
                           account?.let { a ->
-                            if (keep) SignOut.keepCopy(context.contentResolver, a)
+                            if (keep) SignOut.keepCopy(context.contentResolver, a, context.resources)
                             SignOut.removeAccount(context, a)
                           }
                           if (!keep) { engine.forgetAccount(); SignOut.forgetHere(context) }
