@@ -1,7 +1,8 @@
 # Skykeep Notes（notes-ios 分支）开发交接
 
-> 本文件写给下一个继续开发的 agent / 开发者，记录截至 2026-11-21 的状态。
-> 分支：`notes-ios`（基于 origin/main 的 98bb9c26 "Skykeep 0.1.35"）
+> 本文件写给下一个继续开发的 agent / 开发者，记录截至 2026-12-14 的状态。
+> 分支：`notes-ios`（2026-12-14 已 rebase 到 upstream/main 的 f7ecee36 "Skykeep 0.2.1"；
+> 此前基于 origin/main 的 98bb9c26 "Skykeep 0.1.35"）
 
 ## 1. 项目定位
 
@@ -20,19 +21,19 @@ build.gradle.kts、strings/图标资源）；Rust 引擎（crates/，约 68k 行
 - **应用名**：备忘录（strings.xml）
 - **图标**：黄底 #F7CE46 + 三条白线（`ic_launcher_notes_fg.xml`）
 - **compileSdk 37**（别降 36，compose-ui 1.12.1/core-ktx 要求 ≥37）
-- **fork 首个提交**：b99b0255；后续提交都是一轮用户反馈
+- **fork 首个提交**：f4edaad3；后续提交都是一轮用户反馈
 
-### 提交历史（按序）
-1. `b99b0255` Notes only: an iOS Notes-styled Android app on the same engine
-2. `6e6a4d9c` Setup without Contacts or Calendar: Notes makes its own account
-3. `c8ebda09` Notes list: no swipe actions, menus as iOS has them
-4. `0715a557` iOS-style push transitions between folders, list and editor
-5. `a611915b` transitions: screens in a Column on their own background
-6. `777fed3b` search as iOS runs it — a mode, not a page
-7. `7e521d1d` compose FAB, sortable folders, collapsing titles and note selection
-8. `6521687c` edit mode as iOS runs it, swipe to delete a folder
-9. `a1f319e2` swipe reveals Move and Delete buttons, as iOS
-10. `ce1cd26d` one swipe open at a time
+### 提交历史（按序，2026-12-14 rebase 后的哈希）
+1. `f4edaad3` Notes only: an iOS Notes-styled Android app on the same engine
+2. `0949cc56` Setup without Contacts or Calendar: Notes makes its own account
+3. `20659ca5` Notes list: no swipe actions, menus as iOS has them
+4. `c26431dd` iOS-style push transitions between folders, list and editor
+5. `57cecb4c` transitions: screens in a Column on their own background
+6. `316a3549` search as iOS runs it — a mode, not a page
+7. `b0dba105` compose FAB, sortable folders, collapsing titles and note selection
+8. `54ef22c9` edit mode as iOS runs it, swipe to delete a folder
+9. `92751ecd` swipe reveals Move and Delete buttons, as iOS
+10. `46ae934f` one swipe open at a time
 
 ## 3. 构建与真机
 
