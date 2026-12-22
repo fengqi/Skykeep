@@ -845,7 +845,7 @@ private fun NoteListScreen(
     SearchRow(query, onQuery, palette, onCancelSearch, Modifier.padding(top = 4.dp))
     if (query.isNotBlank()) {
       if (notes.isEmpty()) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("没有找到备忘录", color = palette.secondary) }
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.notes_none), color = palette.secondary) }
       } else {
         NoteList(notes, grouped = false, palette, pinnable = true, onOpen = onOpen, onChoose = { chosen = it })
       }
