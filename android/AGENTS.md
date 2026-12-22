@@ -1,8 +1,11 @@
 # Skykeep Notes（notes-ios 分支）开发交接
 
-> 本文件写给下一个继续开发的 agent / 开发者，记录截至 2026-12-14 的状态。
-> 分支：`notes-ios`（2026-12-14 已 rebase 到 upstream/main 的 f7ecee36 "Skykeep 0.2.1"；
-> 此前基于 origin/main 的 98bb9c26 "Skykeep 0.1.35"）
+> 本文件写给下一个继续开发的 agent / 开发者，记录截至 2026-12-23 的状态。
+> 分支：`notes-ios`（2026-12-23 已 rebase 到 upstream/main 的 bd47a5cf
+> "Remove copy and paste through Shortcuts and Reminders"；此前基点 f7ecee36 "Skykeep 0.2.1"，
+> 更早基于 origin/main 的 98bb9c26 "Skykeep 0.1.35"）
+> 2026-12-23 起：桌面只保留 MainActivity 一个图标，上游的 4 个 activity-alias
+> （Reminders/Notes/Photos/Drive）已删除（manifest 里 "notes-ios fork" 注释处）。
 
 ## 1. 项目定位
 
@@ -13,7 +16,7 @@ Android UI（Drive/Photos/Reminders/Calendar/Contacts + Notes）保留在代码�
 
 **跟随上游的策略**：只改 Android UI 层（主要是 `Notes.kt`、`NotesApp.kt`、`MainActivity.kt`、
 build.gradle.kts、strings/图标资源）；Rust 引擎（crates/，约 68k 行）一个字没动。上游更新后
-`git merge origin/main`，冲突只会出现在我们改过的 UI 文件里。
+`git rebase upstream/main`，冲突取 fork 侧（我们整体重写了 UI；上游对旧 UI 的改动不适用）。
 
 ## 2. 关键信息
 
@@ -23,17 +26,18 @@ build.gradle.kts、strings/图标资源）；Rust 引擎（crates/，约 68k 行
 - **compileSdk 37**（别降 36，compose-ui 1.12.1/core-ktx 要求 ≥37）
 - **fork 首个提交**：f4edaad3；后续提交都是一轮用户反馈
 
-### 提交历史（按序，2026-12-14 rebase 后的哈希）
-1. `f4edaad3` Notes only: an iOS Notes-styled Android app on the same engine
-2. `0949cc56` Setup without Contacts or Calendar: Notes makes its own account
-3. `20659ca5` Notes list: no swipe actions, menus as iOS has them
-4. `c26431dd` iOS-style push transitions between folders, list and editor
-5. `57cecb4c` transitions: screens in a Column on their own background
-6. `316a3549` search as iOS runs it — a mode, not a page
-7. `b0dba105` compose FAB, sortable folders, collapsing titles and note selection
-8. `54ef22c9` edit mode as iOS runs it, swipe to delete a folder
-9. `92751ecd` swipe reveals Move and Delete buttons, as iOS
-10. `46ae934f` one swipe open at a time
+### 提交历史（按序，2026-12-23 rebase 后的哈希）
+1. `3598e126` Notes only: an iOS Notes-styled Android app on the same engine
+2. `bcd105ee` Setup without Contacts or Calendar: Notes makes its own account
+3. `bb063284` Notes list: no swipe actions, menus as iOS has them
+4. `754c99b5` iOS-style push transitions between folders, list and editor
+5. `18f25b3d` transitions: screens in a Column on their own background
+6. `bf911ab2` search as iOS runs it — a mode, not a page
+7. `be20d2ec` compose FAB, sortable folders, collapsing titles and note selection
+8. `d7f301c3` edit mode as iOS runs it, swipe to delete a folder
+9. `bb10f8aa` swipe reveals Move and Delete buttons, as iOS
+10. `0cd9f858` one swipe open at a time
+11. `c8682aa1` android/agent.md handoff notes；`46ffcbae` 改名 AGENTS.md（后面还有 README 等）
 
 ## 3. 构建与真机
 
